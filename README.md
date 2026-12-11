@@ -13,7 +13,7 @@ Mi página de links: perfil, redes, portafolio e invitaciones a mis apps, en fol
 - `index.html`: toda la página (GitHub Pages, sin compilar nada).
 - `firebase-config.js`: configuración pública del proyecto Firebase **allemmymc**.
 - Los datos viven en Firestore, en el documento `paginas/emmymc`. Las fotos se achican antes de guardarse.
-- `firestore.rules`: las reglas (cualquiera lee, solo tu cuenta escribe). Se pegan en Firebase → Firestore → Rules con tu UID.
+- `firestore.rules`: las reglas (cualquiera lee, solo tu cuenta escribe). Se pegan tal cual en Firebase → Firestore → Rules.
 - `vendor/qrcode.js`: generador de códigos QR (Kazuhiko Arase, licencia MIT).
 - `img/`: íconos, isotipo y `vista-previa.jpg` (la imagen que sale al compartir el enlace).
 - El tema (claro, oscuro o auto) lo elige cada visitante y se guarda en su aparato.
