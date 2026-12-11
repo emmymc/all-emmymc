@@ -119,7 +119,11 @@ h1{font-weight:300;font-size:38px;letter-spacing:-.02em;margin:0 0 6px;line-heig
 .ticket{--c:#141619;--t:#E6ECF0;--r:15px;width:100%;max-width:400px;position:relative;
  transform:translateY(60px) scale(.94) rotateX(18deg);opacity:0;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,.9,.25,1.05),opacity .3s;
  filter:drop-shadow(0 24px 40px rgba(0,0,0,.22))}
-.hoja.on .ticket{transform:none;opacity:1}
+.hoja.on .ticket{transform:translateY(var(--arr,0px));opacity:1}
+.hoja.on .hoja-top,.hoja.on .acciones{transform:translateY(var(--arr,0px))}
+.hoja.arrastra>*{transition:none!important}
+.tirador{display:none;width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+@media(pointer:coarse){.tirador{display:block}}
 .t-sec{background:var(--card);position:relative;margin:0}
 .t-sec.corte{-webkit-mask:radial-gradient(circle var(--r) at 0 0,transparent 98%,#000) top left/51% 100% no-repeat,radial-gradient(circle var(--r) at 100% 0,transparent 98%,#000) top right/51% 100% no-repeat;
  mask:radial-gradient(circle var(--r) at 0 0,transparent 98%,#000) top left/51% 100% no-repeat,radial-gradient(circle var(--r) at 100% 0,transparent 98%,#000) top right/51% 100% no-repeat}
@@ -151,8 +155,9 @@ h1{font-weight:300;font-size:38px;letter-spacing:-.02em;margin:0 0 6px;line-heig
 
 .desliza{width:100%;max-width:400px;margin-top:16px;height:64px;border-radius:999px;background:var(--gl-bg);border:1px solid var(--gl-line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
  position:relative;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px;opacity:0;transform:translateY(20px);transition:opacity .35s .15s,transform .45s .15s;user-select:none;touch-action:none}
-.hoja.on .desliza{opacity:1;transform:none}
-.perilla{position:absolute;left:6px;top:6px;width:52px;height:52px;border-radius:50%;background:var(--btn-bg);color:var(--btn-ink);display:grid;place-items:center;cursor:grab}
+.hoja.on .desliza{opacity:1;transform:translateY(var(--arr,0px))}
+.desliza span{transition:opacity .2s;opacity:calc(1 - var(--avance,0) * 1.4)}
+.perilla{touch-action:none;position:absolute;left:6px;top:6px;width:52px;height:52px;border-radius:50%;background:var(--btn-bg);color:var(--btn-ink);display:grid;place-items:center;cursor:grab}
 .chev{margin-left:10px;opacity:.5;animation:ch 1.6s infinite}
 @keyframes ch{50%{opacity:.15}}
 .acciones{display:flex;gap:10px;margin-top:12px;width:100%;max-width:400px;opacity:0;transition:opacity .3s .25s}
@@ -233,6 +238,7 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin:0 0 5px 4px}
 
 <div class="velo" id="velo"></div>
 <div class="hoja" id="hoja" aria-hidden="true">
+ <div class="tirador" aria-hidden="true"></div>
  <div class="hoja-top">
   <button class="circ" data-act="cerrar" aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <b>Ticket</b>
@@ -303,7 +309,8 @@ function guardar(){cache();if(!USR||!DOC)return;estado('Guardando…');clearTime
 function limpio(){return {perfil:S.perfil,links:S.links.map(l=>{const c={...l};delete c._nuevo;return c})}}
 function subir(){const datos=limpio(),peso=JSON.stringify(datos).length;
  if(peso>950000){estado('');toast('Hay demasiadas fotos pesadas. Usa imágenes más pequeñas.');return}
- DOC.set({...datos,actualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>estado('Guardado ✓')).catch(e=>{estado('');toast(e.code==='permission-denied'?'Tu cuenta no tiene permiso para guardar. Revisa el UID en las reglas.':'No se pudo guardar. Revisa tu conexión.')})}
+ const vigia=setTimeout(()=>estado('Sin conexión con la base de datos. Recarga la página.'),10000);
+ DOC.set({...datos,actualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{clearTimeout(vigia);estado('Guardado ✓')}).catch(e=>{clearTimeout(vigia);estado('');toast(e.code==='permission-denied'?'Tu cuenta no tiene permiso para guardar. Revisa el UID en las reglas.':'No se pudo guardar. Revisa tu conexión.')})}
 function estado(t){const e=document.getElementById('estado');if(e)e.textContent=t}
 
 // Colores automáticos: rotan por la paleta sin repetir el del folder de al lado.
@@ -374,16 +381,31 @@ function abrir(i){
 function cerrar(){$('#hoja').classList.remove('on');$('#velo').classList.remove('on');$('#hoja').setAttribute('aria-hidden','true');document.body.classList.remove('fijo');history.replaceState(null,'',location.pathname+location.search)}
 
 // deslizar
-const des=$('#desliza'),per=des.querySelector('.perilla');let x0=null,max=0;
-per.addEventListener('pointerdown',e=>{x0=e.clientX;max=des.clientWidth-64;per.setPointerCapture(e.pointerId);per.style.transition='none'});
-per.addEventListener('pointermove',e=>{if(x0===null)return;per.style.transform='translateX('+Math.max(0,Math.min(max,e.clientX-x0))+'px)'});
-per.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;per.style.transition='transform .3s';
- if(dx>max*.8||Math.abs(dx)<4){per.style.transform='translateX('+max+'px)';setTimeout(()=>{irA(actual.url);per.style.transform=''},250)}else per.style.transform=''});
+const des=$('#desliza'),per=des.querySelector('.perilla');let x0=null,max=0,dx=0,pid=null;
+des.addEventListener('pointerdown',e=>{if(e.button>0)return;x0=e.clientX;dx=0;pid=e.pointerId;max=des.clientWidth-64;try{des.setPointerCapture(pid)}catch(_){}per.style.transition='none'});
+des.addEventListener('pointermove',e=>{if(x0===null||e.pointerId!==pid)return;dx=Math.max(0,Math.min(max,e.clientX-x0));per.style.transform='translateX('+dx+'px)';des.style.setProperty('--avance',dx/max)});
+function soltar(abrirlo){x0=null;per.style.transition='transform .3s';des.style.setProperty('--avance',0);
+ if(abrirlo){per.style.transform='translateX('+max+'px)';irA(actual.url);setTimeout(()=>{per.style.transform=''},700)}else per.style.transform=''}
+des.addEventListener('pointerup',e=>{if(x0===null)return;soltar(dx>max*.6||dx<4)});   // deslizar o tocar: abre
+des.addEventListener('pointercancel',()=>{if(x0!==null)soltar(dx>max*.6)});
+
+// Deslizar el ticket hacia abajo para cerrarlo (celular y tablet)
+(function(){const hj=$('#hoja'),vl=$('#velo');let y0=null,dy=0,act=false;
+ hj.addEventListener('touchstart',e=>{if(!hj.classList.contains('on')||e.target.closest('.desliza')||hj.scrollTop>0){y0=null;return}y0=e.touches[0].clientY;dy=0;act=false},{passive:true});
+ hj.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;
+  if(!act){if(dy>8&&hj.scrollTop<=0){act=true;hj.classList.add('arrastra')}else{if(dy<-4)y0=null;return}}
+  e.preventDefault();const d=Math.max(0,dy);hj.style.setProperty('--arr',(d*.9)+'px');vl.style.opacity=Math.max(.15,1-d/350)},{passive:false});
+ const fin=()=>{if(y0===null)return;y0=null;if(!act)return;hj.classList.remove('arrastra');vl.style.opacity='';hj.style.setProperty('--arr','0px');if(dy>110)cerrar()};
+ hj.addEventListener('touchend',fin);hj.addEventListener('touchcancel',fin);
+ // tocar fuera del ticket también lo cierra
+ hj.addEventListener('click',e=>{if(e.target===hj)cerrar()});
+})();
 
 /* ---------- ajustes ---------- */
 let pest='perfil',edit=null,subirA=null;
 // Solo abre enlaces web, de correo o de teléfono.
-function irA(u){if(/^(https?:|mailto:|tel:)/i.test(u||''))window.open(u,'_blank','noopener');else toast('Este link no tiene un enlace válido')}
+function irA(u){if(!/^(https?:|mailto:|tel:)/i.test(u||'')){toast('Este link no tiene un enlace válido');return}
+ let w=null;try{w=window.open(u,'_blank')}catch(e){}if(w){try{w.opener=null}catch(e){}}else location.href=u}
 function abrirAj(){if(location.hash!=='#ajustes')history.replaceState(null,'','#ajustes');$('#aj').classList.add('on');$('#aj').setAttribute('aria-hidden','false');document.body.classList.add('fijo');pintarAj()}
 function cerrarAj(){if(location.hash==='#ajustes')history.replaceState(null,'',location.pathname+location.search);$('#aj').classList.remove('on');$('#aj').setAttribute('aria-hidden','true');document.body.classList.remove('fijo');edit=null}
 function campo(k,lbl,v,tipo,ph){return `<label class="f"><span>${lbl}</span>${tipo==='area'?`<textarea data-campo="${k}" placeholder="${esc(ph||'')}">${esc(v)}</textarea>`:`<input data-campo="${k}" type="${tipo||'text'}" value="${esc(v)}" placeholder="${esc(ph||'')}">`}</label>`}
@@ -505,7 +527,7 @@ try{
   if($('#aj.on')&&USR&&!primero)return;                       // no cambiar nada mientras editas
   primero=false;
   if(d.exists){const x=d.data();S={perfil:{...INICIAL.perfil,...(x.perfil||{})},links:Array.isArray(x.links)?x.links:[]};cache();render()}
- },()=>{});
+ },e=>{console.warn('Firestore',e);if(USR)toast('No se pudo leer tu página. Recarga.')});
  AUTH.onAuthStateChanged(u=>{USR=u;render();if($('#aj.on'))pintarAj()});
 }catch(e){console.warn('Firebase no disponible',e)}
 abrirHash();
