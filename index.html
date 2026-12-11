@@ -201,7 +201,9 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin:0 0 5px 4px}
 .lrow .av{width:40px;height:40px;--t:#fff}
 .lrow .txt{flex:1;min-width:0}
 .lrow .txt b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lrow .txt small{color:var(--muted);font-size:13px}
+.lrow .txt small{color:var(--muted);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow.oculto>*:not(.vis):not([data-editar]){opacity:.45}
+.ed.vis.off{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
 .lrow .punto{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .lrow .punto.auto{background:conic-gradient(#141619 0 20%,#4A6A86 0 40%,#1E2D3B 0 60%,#4E191F 0 80%,#C2B2A3 0)}
 .mov{display:flex;flex-direction:column}
@@ -231,6 +233,7 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin:0 0 5px 4px}
 .url{display:flex;align-items:center;gap:8px;width:100%;margin:18px 0 12px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
 .url span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .url .pbtn{height:36px}
+.aj.on~.toast{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,20px);background:var(--btn-bg);color:var(--btn-ink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;z-index:40;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:440px){.tsw{width:40px;height:40px;--bs:32px;--pd:4px}.ibtn{width:40px;height:40px}}
@@ -295,6 +298,8 @@ const ic={
  up:sv('<path d="M6 15l6-6 6 6"/>'),down:sv('<path d="M6 9l6 6 6-6"/>'),
  lapiz:sv('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>'),
  mas:sv('<path d="M12 5v14M5 12h14"/>'),
+ ojo:sv('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+ ojoNo:sv('<path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
  contacto:sv('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2a3.5 3.5 0 0 1 6.4 0M14.5 10h4M14.5 13.5h3"/>')
 };
 // Paleta de folders (línea gráfica): [fondo, texto]
@@ -338,14 +343,17 @@ function subir(){if(!SUCIO||guardando||!DOC)return;const datos=limpio(),peso=JSO
 function descartar(){S=JSON.parse(BASE);S.perfil={...INICIAL.perfil,...S.perfil};edit=null;SUCIO=false;barra();render();if($('#aj.on'))pintarAj()}
 
 // Colores automáticos: rotan por la paleta sin repetir el del folder de al lado.
+// Los links ocultos no salen en tu página; los colores rotan solo entre los visibles.
+function visibles(){return S.links.map((l,i)=>i).filter(i=>!S.links[i].oculto)}
 function colores(){
- const out=[];let k=0;
- S.links.forEach((l,i)=>{
-  if(l.color&&l.color!=='auto'){out.push(l.color);return}
-  const prev=out[i-1],sig=S.links[i+1]&&S.links[i+1].color!=='auto'?S.links[i+1].color:null;
+ const out={},vis=visibles();let k=0,prev=null;
+ vis.forEach((i,j)=>{const l=S.links[i];
+  if(l.color&&l.color!=='auto'){out[i]=prev=l.color;return}
+  const n2=S.links[vis[j+1]],sig=n2&&n2.color!=='auto'?n2.color:null;
   let c;for(let n=0;n<ORDEN.length;n++){c=ORDEN[(k+n)%ORDEN.length];if(c!==prev&&c!==sig){k=(k+n+1)%ORDEN.length;break}}
-  out.push(c);
- });return out}
+  out[i]=prev=c});
+ S.links.forEach((l,i)=>{if(!(i in out))out[i]=l.color&&l.color!=='auto'?l.color:null});
+ return out}
 function logoHTML(cls){const p=S.perfil;return p.logo?`<i class="logo img ${cls||''}" style="--logo-img:url(${p.logo})"></i>`:`<i class="logo ${cls||''}"></i>`}
 function fotoDe(l){if(l.foto==='iso')return{cls:'iso',st:'',in:logoHTML()};if(FOTOS[l.foto])return{cls:'',st:'background-image:'+FOTOS[l.foto],in:''};
  if(l.foto)return{cls:'',st:'background-image:url('+l.foto+')',in:''};
@@ -359,7 +367,8 @@ function render(){
  const fotoSt=p.foto?'background-image:url('+p.foto+')':'';
  $('#perfil').innerHTML=`<div class="foto" style="${fotoSt}">${p.foto?'':esc((p.nombre||'?')[0])}</div><h1>${esc(p.nombre)}</h1>${p.bio?`<p class="bio">${esc(p.bio)}</p>`:''}
   <button class="contacto" data-act="vcard">${ic.contacto}Guardar contacto</button>`;
- $('#pila').innerHTML=S.links.length?S.links.map((l,i)=>{const c=PAL[cols[i]],f=fotoDe(l);
+ const vis=visibles();
+ $('#pila').innerHTML=vis.length?vis.map(i=>{const l=S.links[i],c=PAL[cols[i]],f=fotoDe(l);
   return `<button class="folder" data-abrir="${i}" style="--c:${c[0]};--t:${c[1]};z-index:${i+1}"><span class="pest">${ic[l.tipo]||ic.otro}${esc(l.pest||l.nom)}</span><span class="cuerpo"><span class="av ${f.cls}" style="${f.st}">${f.in}</span><span><span class="nom">${esc(l.nom)}</span><br><span class="sub">${esc(l.user)}</span></span><span class="flecha">${ic.flecha}</span></span></button>`}).join('')
   :'<div class="vacio">Aún no hay links. Agrégalos en Ajustes.</div>';
  $('#pie').innerHTML=logoHTML()+esc(p.marca)+' · 2026';
@@ -391,7 +400,7 @@ function qrSVG(t){const q=qrcode(0,'H');q.addData(t);q.make();const n=q.getModul
 function codigo(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return 'EMC-'+h.toString(16).toUpperCase().slice(0,4)+'-'+String(h%9973).padStart(4,'0')}
 let actual=null;
 function abrir(i){
- const l=S.links[i];if(!l)return;actual=l;const c=PAL[colores()[i]],f=fotoDe(l),tk=$('#ticket');
+ const l=S.links[i];if(!l||l.oculto)return;actual=l;const c=PAL[colores()[i]],f=fotoDe(l),tk=$('#ticket');
  tk.style.setProperty('--c',c[0]);tk.style.setProperty('--t',c[1]);
  const d=(l.datos||[]).filter(p=>p[0]||p[1]).map((p,j)=>`<div${j%2?' class="der"':''}><dt>${esc(p[0])}</dt><dd>${esc(p[1])}</dd></div>`).join('');
  tk.innerHTML=`<div class="t-head">${logoHTML('marca-agua')}<span class="t-tipo">${ic[l.tipo]||ic.otro}${TIPOS[l.tipo]||'Enlace'}</span>
@@ -456,12 +465,13 @@ function pintarAj(){
  }else if(pest==='links'&&edit===null){
   const cols=colores();
   h+=`<div class="caja"><h3>Tus links <span>${S.links.length} ${S.links.length===1?'link':'links'}</span></h3>
-   ${S.links.map((l,i)=>{const f=fotoDe(l);return `<div class="lrow"><div class="mov"><button data-mover="${i}:-1" ${i===0?'disabled':''} aria-label="Subir">${ic.up}</button><button data-mover="${i}:1" ${i===S.links.length-1?'disabled':''} aria-label="Bajar">${ic.down}</button></div>
-    <span class="av ${f.cls}" style="${f.st}">${f.in}</span><span class="txt"><b>${esc(l.pest||l.nom)}</b><small>${TIPOS[l.tipo]}${l.color==='auto'?' · color auto':''}</small></span>
-    <span class="punto" style="background:${PAL[cols[i]][3]}" title="${l.color==='auto'?'Color automático':PAL[l.color][2]}"></span>
+   ${S.links.map((l,i)=>{const f=fotoDe(l);return `<div class="lrow ${l.oculto?'oculto':''}"><div class="mov"><button data-mover="${i}:-1" ${i===0?'disabled':''} aria-label="Subir">${ic.up}</button><button data-mover="${i}:1" ${i===S.links.length-1?'disabled':''} aria-label="Bajar">${ic.down}</button></div>
+    <span class="av ${f.cls}" style="${f.st}">${f.in}</span><span class="txt"><b>${esc(l.pest||l.nom)}</b><small>${l.oculto?'Oculto':TIPOS[l.tipo]}</small></span>
+    ${l.oculto?'':`<span class="punto" style="background:${PAL[cols[i]][3]}" title="${l.color==='auto'?'Color automático':PAL[l.color][2]}"></span>`}
+    <button class="ed vis ${l.oculto?'off':''}" data-ocultar="${i}" aria-pressed="${!l.oculto}" aria-label="${l.oculto?'Mostrar en mi página':'Ocultar de mi página'}" title="${l.oculto?'Oculto: toca para mostrarlo':'Visible: toca para ocultarlo'}">${l.oculto?ic.ojoNo:ic.ojo}</button>
     <button class="ed" data-editar="${i}" aria-label="Editar">${ic.lapiz}</button></div>`}).join('')}
    <div class="botones" style="margin-top:14px"><button class="pbtn dark" data-act="nuevo">${ic.mas}Agregar link</button></div></div>
-   <p class="mini">Usa las flechas para cambiar el orden de la pila.</p>`;
+   <p class="mini">Usa las flechas para cambiar el orden de la pila. Con el ojo ocultas un link de tu página sin borrarlo: queda guardado aquí con todo su set up.</p>`;
  }else if(pest==='links'){
   const l=S.links[edit];
   h+=`<div class="caja"><h3>${l._nuevo?'Nuevo link':'Editar link'}</h3>
@@ -532,7 +542,7 @@ function bajarQR(){const n=(actual.pest||actual.nom||'link').replace(/\s+/g,'-')
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{
  if($('#tsw.open')&&!e.target.closest('#tsw')&&!tswBusy)tswClose();
- const t=e.target.closest('[data-act],[data-abrir],[data-tq],[data-tab],[data-editar],[data-mover],[data-ltipo],[data-lcolor],[data-subir],[data-quitar],[data-setema]');if(!t)return;
+ const t=e.target.closest('[data-act],[data-abrir],[data-ocultar],[data-tq],[data-tab],[data-editar],[data-mover],[data-ltipo],[data-lcolor],[data-subir],[data-quitar],[data-setema]');if(!t)return;
  const d=t.dataset;
  if(d.tq!==undefined){const w=$('#tsw');if(w.classList.contains('closing'))return;if(!w.classList.contains('open')){tswOpen();return}tswPick(+d.tq);return}
  if(d.abrir!==undefined)return abrir(+d.abrir);
@@ -540,6 +550,7 @@ document.addEventListener('click',e=>{
  if(d.editar!==undefined){edit=+d.editar;return pintarAj()}
  if(d.mover){const [i,s]=d.mover.split(':').map(Number),L=S.links;[L[i],L[i+s]]=[L[i+s],L[i]];guardar();render();return pintarAj()}
  if(d.ltipo){S.links[edit].tipo=d.ltipo;guardar();render();return pintarAj()}
+ if(d.ocultar!==undefined){const l=S.links[+d.ocultar];l.oculto=!l.oculto;guardar();render();toast(l.oculto?'Oculto: se quita de tu página al guardar':'Visible: sale en tu página al guardar');return pintarAj()}
  if(d.lcolor){S.links[edit].color=d.lcolor;guardar();render();return pintarAj()}
  if(d.subir){subirA=d.subir;return $('#archivo').click()}
  if(d.quitar){S.perfil[d.quitar]='';guardar();render();return pintarAj()}
