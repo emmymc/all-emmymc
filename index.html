@@ -321,6 +321,8 @@ const temaGuardar=()=>{try{localStorage.setItem(CLAVE_TEMA,TEMA)}catch(e){}};
 // Los cambios de Ajustes se guardan solo cuando tocas "Guardar cambios".
 let SUCIO=false,BASE=null,guardando=false;
 function limpio(){return {perfil:S.perfil,links:S.links.map(l=>{const c={...l};delete c._nuevo;return c})}}
+function aFirebase(d){return {perfil:d.perfil,links:d.links.map(l=>({...l,datos:(l.datos||[]).map(p=>({k:p[0]||'',v:p[1]||''}))}))}}
+function deFirebase(links){return (links||[]).map(l=>({...l,datos:(l.datos||[]).map(p=>Array.isArray(p)?p:[p.k||'',p.v||''])}))}
 function marcarBase(){BASE=JSON.stringify(limpio());SUCIO=false;barra()}
 function guardar(){if(!USR)return;SUCIO=JSON.stringify(limpio())!==BASE;barra()}
 function barra(t){const b=$('#guardar-barra');if(!b)return;b.classList.toggle('on',SUCIO||!!t);
@@ -330,7 +332,8 @@ function subir(){if(!SUCIO||guardando||!DOC)return;const datos=limpio(),peso=JSO
  if(peso>950000){toast('Hay demasiadas fotos pesadas. Usa imágenes más pequeñas.');return}
  guardando=true;barra('Guardando…');
  const vigia=setTimeout(()=>barra('Sin conexión con la base de datos. Recarga la página.'),10000);
- DOC.set({...datos,actualizado:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{clearTimeout(vigia);guardando=false;cache();marcarBase();barra('Guardado ✓');setTimeout(()=>{if(!SUCIO)barra()},2500)})
+ let envio;try{envio=DOC.set({...aFirebase(datos),actualizado:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){clearTimeout(vigia);guardando=false;barra();console.error(e);toast('No se pudo guardar: '+e.message);return}
+ envio.then(()=>{clearTimeout(vigia);guardando=false;cache();marcarBase();barra('Guardado ✓');setTimeout(()=>{if(!SUCIO)barra()},2500)})
   .catch(e=>{clearTimeout(vigia);guardando=false;barra();toast(e.code==='permission-denied'?'Tu cuenta no tiene permiso para guardar. Revisa el UID en las reglas.':'No se pudo guardar. Revisa tu conexión.')})}
 function descartar(){S=JSON.parse(BASE);S.perfil={...INICIAL.perfil,...S.perfil};edit=null;SUCIO=false;barra();render();if($('#aj.on'))pintarAj()}
 
@@ -582,7 +585,7 @@ try{
   if(d.metadata.hasPendingWrites)return;                       // es un cambio tuyo que aún se está guardando
   if(SUCIO||guardando)return;                                 // no pisar lo que estás editando
   primero=false;
-  if(d.exists){const x=d.data();S={perfil:{...INICIAL.perfil,...(x.perfil||{})},links:Array.isArray(x.links)?x.links:[]};cache();render();if($('#aj.on')&&USR)pintarAj()}
+  if(d.exists){const x=d.data();S={perfil:{...INICIAL.perfil,...(x.perfil||{})},links:deFirebase(x.links)};cache();render();if($('#aj.on')&&USR)pintarAj()}
   marcarBase();
  },e=>{console.warn('Firestore',e);if(USR)toast('No se pudo leer tu página. Recarga.')});
  AUTH.onAuthStateChanged(u=>{USR=u;render();if($('#aj.on'))pintarAj()});
