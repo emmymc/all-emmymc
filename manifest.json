@@ -1,0 +1,13 @@
+{
+  "name": "emmymc",
+  "short_name": "emmymc",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141619",
+  "theme_color": "#141619",
+  "icons": [
+    { "src": "img/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
