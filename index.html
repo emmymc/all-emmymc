@@ -225,6 +225,12 @@ label.f>span{display:block;font-size:13px;color:var(--muted);margin:0 0 5px 4px}
 .guardar-barra.on{transform:translate(-50%,0)}
 .guardar-barra #estado{flex:1;font-size:13.5px;color:var(--muted);line-height:1.2}
 .guardar-barra .pbtn{height:44px}.guardar-barra .pbtn:disabled{opacity:.5}
+.comp{display:flex;flex-direction:column;align-items:center}.comp h3{align-self:stretch}
+.qr.grande{width:236px;height:236px;padding:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.qr.grande .centro{width:48px;height:48px;margin:-24px 0 0 -24px}
+.url{display:flex;align-items:center;gap:8px;width:100%;margin:18px 0 12px;padding:6px 6px 6px 16px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.url span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.url .pbtn{height:36px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,20px);background:var(--btn-bg);color:var(--btn-ink);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.3s;z-index:40;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:440px){.tsw{width:40px;height:40px;--bs:32px;--pd:4px}.ibtn{width:40px;height:40px}}
@@ -283,6 +289,8 @@ const ic={
  auto:sv('<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>'),
  gear:sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
  x:sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+ compartir:sv('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>'),
+ qr:sv('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>'),
  flecha:sv('<path d="M7 17L17 7M9 7h8v8"/>'),
  up:sv('<path d="M6 15l6-6 6 6"/>'),down:sv('<path d="M6 9l6 6 6-6"/>'),
  lapiz:sv('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>'),
@@ -344,7 +352,7 @@ function fotoDe(l){if(l.foto==='iso')return{cls:'iso',st:'',in:logoHTML()};if(FO
 function render(){
  const p=S.perfil,cols=colores();
  $('#marca').innerHTML=logoHTML()+'<span>'+esc(p.marca)+'</span>';
- $('#topbtns').innerHTML=themePill()+(USR?'<button class="ibtn" data-act="ajustes" aria-label="Ajustes" title="Ajustes">'+ic.gear+'</button>':'');
+ $('#topbtns').innerHTML=themePill()+(USR?'<button class="ibtn" data-act="ir-compartir" aria-label="Compartir mi página" title="Compartir mi página">'+ic.qr+'</button><button class="ibtn" data-act="ajustes" aria-label="Ajustes" title="Ajustes">'+ic.gear+'</button>':'');
  const fotoSt=p.foto?'background-image:url('+p.foto+')':'';
  $('#perfil').innerHTML=`<div class="foto" style="${fotoSt}">${p.foto?'':esc((p.nombre||'?')[0])}</div><h1>${esc(p.nombre)}</h1>${p.bio?`<p class="bio">${esc(p.bio)}</p>`:''}
   <button class="contacto" data-act="vcard">${ic.contacto}Guardar contacto</button>`;
@@ -430,7 +438,7 @@ function pintarAj(){
    <p class="mini" id="entrar-err" role="alert" style="color:#8E2A33" hidden></p>
    <div class="botones" style="margin-top:14px"><button type="button" class="pbtn" data-act="olvide">Olvidé mi contraseña</button><button class="pbtn dark">Entrar</button></div></form>`;return}
  const p=S.perfil;let h=`<div class="aj-top"><h2>Ajustes</h2><div class="row"><button class="ibtn" data-act="cerrar-aj" aria-label="Cerrar">${ic.x}</button></div></div>
-  <div class="tabs">${[['perfil','Perfil'],['links','Links'],['apariencia','Apariencia']].map(([k,t])=>`<button class="${pest===k?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+  <div class="tabs">${[['perfil','Perfil'],['links','Links'],['apariencia','Apariencia'],['compartir','Compartir']].map(([k,t])=>`<button class="${pest===k?'on':''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
  if(pest==='perfil'){
   h+=`<div class="caja"><h3>Tú</h3>
    <div class="subir"><div class="prev" style="${p.foto?'background-image:url('+p.foto+')':''}">${p.foto?'':esc((p.nombre||'?')[0])}</div>
@@ -461,6 +469,13 @@ function pintarAj(){
    <p class="mini" style="margin-bottom:16px">${l.color==='auto'?'Automático: rota los colores para que no queden dos iguales juntos.':'Fijo: '+PAL[l.color][2]+'.'}</p>
    <label class="f"><span>Datos del ticket (opcional)</span></label><div class="pares">${[0,1,2,3].map(j=>`<input class="k" data-par="${j}:0" value="${esc((l.datos[j]||[])[0])}" placeholder="Etiqueta"><input data-par="${j}:1" value="${esc((l.datos[j]||[])[1])}" placeholder="Valor">`).join('')}</div>
    <div class="botones" style="margin-top:18px"><button class="pbtn rojo" data-act="borrar">Eliminar</button><button class="pbtn dark" data-act="listo">Listo</button></div></div>`;
+ }else if(pest==='compartir'){
+  const u=paginaURL();
+  h+=`<div class="caja comp"><h3>Tu página para compartir</h3>
+   <div class="qr grande">${qrSVG(u).svg}<span class="centro">${logoHTML()}</span></div>
+   <div class="url"><span>${esc(u.replace(/^https?:\/\//,'').replace(/\/$/,''))}</span><button class="pbtn" data-act="copiar-pagina">Copiar</button></div>
+   <div class="botones" style="justify-content:center;flex-wrap:wrap"><button class="pbtn" data-act="compartir-pagina">${ic.compartir}Compartir</button><button class="pbtn dark" data-act="bajar-pagina">Guardar QR</button></div>
+   <p class="mini" style="text-align:center">Este enlace es el que ve la gente: no tiene Ajustes. “Guardar QR” descarga una imagen lista para mostrar o publicar.</p></div>`;
  }else{
   h+=`<div class="caja"><h3>Tema</h3><div class="seg">${TORDER.map(v=>`<button class="${TEMA===v?'on':''}" data-setema="${v}">${TH[v][1]}${v==='auto'?'Auto':TH[v][0]}</button>`).join('')}</div>
    <p class="mini">Auto sigue la configuración del aparato. También se cambia con el botón de arriba.</p></div>
@@ -486,9 +501,30 @@ function vcard(){const p=S.perfil,partes=(p.nombre||'').split(' ');
  const v=['BEGIN:VCARD','VERSION:3.0','FN:'+p.nombre,'N:'+(partes.slice(1).join(' '))+';'+partes[0]+';;;',p.email?'EMAIL:'+p.email:'',p.tel?'TEL:'+p.tel:'',p.web?'URL:'+p.web:'',
   ...S.links.map(l=>'URL;TYPE='+(l.pest||l.nom).replace(/[;:,]/g,'')+':'+l.url),'END:VCARD'].filter(Boolean).join('\r\n');
  descargar((p.nombre||'contacto').replace(/\s+/g,'-')+'.vcf',URL.createObjectURL(new Blob([v],{type:'text/vcard'})))}
-function bajarQR(){const {q,n}=qrSVG(actual.url),m=4,t=Math.floor(1000/(n+m*2)),c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=t*(n+m*2);
- x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#141619';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*t,(r+m)*t,t,t);
- descargar('QR-'+(actual.pest||actual.nom).replace(/\s+/g,'-')+'.png',c.toDataURL('image/png'))}
+function paginaURL(){return location.origin+location.pathname}
+function cargarImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function rr(x,X,Y,w,h,rad){x.beginPath();x.moveTo(X+rad,Y);x.arcTo(X+w,Y,X+w,Y+h,rad);x.arcTo(X+w,Y+h,X,Y+h,rad);x.arcTo(X,Y+h,X,Y,rad);x.arcTo(X,Y,X+w,Y,rad);x.closePath()}
+async function pintarLogo(x,X,Y,w,h,color){const p=S.perfil,img=await cargarImg(p.logo||'img/isotipo.png');if(!img)return;
+ const s=Math.min(w/img.width,h/img.height),dw=img.width*s,dh=img.height*s,dx=X+(w-dw)/2,dy=Y+(h-dh)/2;
+ if(p.logo){x.drawImage(img,dx,dy,dw,dh);return}
+ const t=document.createElement('canvas');t.width=Math.ceil(dw);t.height=Math.ceil(dh);const tx=t.getContext('2d');tx.drawImage(img,0,0,t.width,t.height);
+ tx.globalCompositeOperation='source-in';tx.fillStyle=color;tx.fillRect(0,0,t.width,t.height);x.drawImage(t,dx,dy)}
+async function tarjetaQR(url,titulo,sub,archivo){
+ try{await document.fonts.ready}catch(e){}
+ const W=1080,H=1350,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W;c.height=H;
+ x.fillStyle='#141619';x.fillRect(0,0,W,H);
+ const g=x.createRadialGradient(W*.85,0,0,W*.85,0,700);g.addColorStop(0,'rgba(194,178,163,.22)');g.addColorStop(1,'rgba(194,178,163,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+ await pintarLogo(x,W/2-34,96,68,88,'#E6ECF0');
+ x.textAlign='center';x.fillStyle='#E6ECF0';x.font='300 78px Outfit, Helvetica, Arial, sans-serif';x.fillText(titulo||'',W/2,290);
+ x.fillStyle='#9AA5AE';x.font='400 34px Outfit, Helvetica, Arial, sans-serif';x.fillText(sub||'',W/2,346);
+ const S0=600,X=(W-S0)/2,Y=420;x.fillStyle='#fff';rr(x,X,Y,S0,S0,52);x.fill();
+ const {q,n}=qrSVG(url),pad=44,t=(S0-pad*2)/n;x.fillStyle='#141619';
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(Math.floor(X+pad+k*t),Math.floor(Y+pad+r*t),Math.ceil(t),Math.ceil(t));
+ const cs=110;x.fillStyle='#fff';rr(x,W/2-cs/2,Y+S0/2-cs/2,cs,cs,28);x.fill();await pintarLogo(x,W/2-30,Y+S0/2-39,60,78,'#141619');
+ x.fillStyle='#C2B2A3';x.font='600 26px Outfit, Helvetica, Arial, sans-serif';try{x.letterSpacing='6px'}catch(e){}x.fillText('ESCANEA PARA VER MÁS',W/2,1130);try{x.letterSpacing='0px'}catch(e){}
+ x.fillStyle='#E6ECF0';x.font='400 34px Outfit, Helvetica, Arial, sans-serif';x.fillText(url.replace(/^https?:\/\//,'').replace(/\/$/,''),W/2,1190);
+ descargar(archivo,c.toDataURL('image/png'))}
+function bajarQR(){const n=(actual.pest||actual.nom||'link').replace(/\s+/g,'-');tarjetaQR(actual.url,actual.nom,actual.user,'QR-'+n+'.png')}
 
 /* ---------- clics ---------- */
 document.addEventListener('click',e=>{
@@ -508,6 +544,10 @@ document.addEventListener('click',e=>{
  switch(d.act){
   case 'cerrar':return cerrar();
   case 'ajustes':return abrirAj();
+  case 'ir-compartir':pest='compartir';edit=null;return abrirAj();
+  case 'copiar-pagina':navigator.clipboard&&navigator.clipboard.writeText(paginaURL());return toast('Enlace copiado');
+  case 'compartir-pagina':{const u=paginaURL();if(navigator.share)navigator.share({title:S.perfil.nombre,text:S.perfil.bio,url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('Enlace copiado')}return}
+  case 'bajar-pagina':return tarjetaQR(paginaURL(),S.perfil.nombre,S.perfil.marca,'QR-'+(S.perfil.marca||'mi-pagina')+'.png');
   case 'cerrar-aj':return cerrarAj();
   case 'vcard':return vcard();
   case 'copiar':navigator.clipboard&&navigator.clipboard.writeText(actual.url);return toast('Enlace copiado');
